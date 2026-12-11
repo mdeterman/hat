@@ -16,6 +16,10 @@ concurrency:
 
 jobs:
   deploy:
+    # Pages on a private repo needs a paid plan; this skips until it's public.
+    # After going public, turn Pages on once:
+    #   gh api -X POST repos/mdeterman/hat/pages -f build_type=workflow
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
