@@ -192,3 +192,7 @@ builds `hat_<os>_<arch>.tar.gz` for darwin and linux (amd64, arm64) plus
 `checksums.txt`, and attaches them to a GitHub release. `install.sh` and
 `hat update` read that release. To publish to Homebrew, see the
 commented-out block in `.goreleaser.yaml`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
