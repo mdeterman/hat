@@ -3,7 +3,7 @@
 [![ci](https://github.com/mdeterman/hat/actions/workflows/ci.yml/badge.svg)](https://github.com/mdeterman/hat/actions/workflows/ci.yml)
 
 Wear a different hat in every terminal. One command (or just `cd`) switches
-your shell to an org: Kubernetes contexts, Claude Code subscription, GitHub
+your shell to an org: Kubernetes contexts, Claude Code and Codex logins, GitHub
 and GitLab accounts, git identity, Azure / GCP / AWS, 1Password, and any
 other environment variables.
 
@@ -138,6 +138,8 @@ your `gh` login. Homebrew installs update with `brew upgrade`.
 | block | sets | notes |
 |---|---|---|
 | `claude` | `CLAUDE_CONFIG_DIR` | Isolated by default: the org gets its own Claude login (`hat login claude`). `CLAUDE.md`, settings, skills, agents, commands, hooks, plugins and projects are symlinked from `~/.claude`, so only the account differs. `isolated: false` uses your normal login. |
+| `codex` | `CODEX_HOME` | Same as `claude`, for the Codex CLI: its own login (ChatGPT plan or API key) per org. `config.toml`, `AGENTS.md`, `hooks.json`, rules, skills, plugins and prompts are linked from `~/.codex`; sessions and history stay with the org. |
+| `gemini` | `GEMINI_CLI_HOME` | Same again for the Gemini CLI: its own Google login per org, with `settings.json`, `GEMINI.md`, commands and extensions linked from `~/.gemini`. A `GEMINI_API_KEY` in the org's `env` works too. |
 | `kube` | `KUBECONFIG` | The org's own kubeconfig, with only its contexts (names or globs) copied from `~/.kube/config`. kubectl, kubectx and helm in that shell can't see other orgs' clusters. |
 | `github` | `GH_CONFIG_DIR` | The org's `gh` config, with `user` as the active account. A user already in the `gh` keyring is reused without logging in again. git over HTTPS via `gh auth setup-git` follows it. |
 | `gitlab` | `GITLAB_HOST` (+ `GLAB_CONFIG_DIR` if `isolated`) | |
@@ -146,7 +148,7 @@ your `gh` login. Homebrew installs update with `brew upgrade`.
 | `gcp` | `CLOUDSDK_ACTIVE_CONFIG_NAME`, `CLOUDSDK_CORE_PROJECT`, `GOOGLE_CLOUD_PROJECT` | Uses gcloud named configurations. |
 | `aws` | `AWS_PROFILE`, `AWS_REGION` | |
 | `onepassword` | `OP_ACCOUNT` | |
-| `env` | anything | Applied last, so it can override the rest. |
+| `env` | anything | Applied last, so it can override the rest. Use it for other AI tools that read keys or endpoints from the environment (`ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `CURSOR_API_KEY`, `OLLAMA_HOST`). |
 
 Per-org folders live in `~/.local/share/hat/<org>/`.
 

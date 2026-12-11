@@ -54,7 +54,7 @@ type Provider interface {
 }
 
 // All providers, in the order they are shown.
-var All = []Provider{claude{}, kube{}, github{}, gitlab{}, git{}, azure{}, gcp{}, aws{}, onePassword{}, envVars{}}
+var All = []Provider{claude{}, codex{}, gemini{}, kube{}, github{}, gitlab{}, git{}, azure{}, gcp{}, aws{}, onePassword{}, envVars{}}
 
 // Get returns the provider with that name, or nil.
 func Get(name string) Provider {

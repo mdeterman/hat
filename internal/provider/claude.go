@@ -31,24 +31,7 @@ func (claude) Prepare(c *Ctx) error {
 	if !cl.IsIsolated() {
 		return nil
 	}
-	dir := claudeDir(c)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	src := cl.SourceDir()
-	for _, name := range cl.ShareList() {
-		from, to := filepath.Join(src, name), filepath.Join(dir, name)
-		if !exists(from) {
-			continue
-		}
-		if _, err := os.Lstat(to); err == nil {
-			continue // already linked, or the org has its own copy
-		}
-		if err := os.Symlink(from, to); err != nil {
-			return err
-		}
-	}
-	return nil
+	return linkShared(cl.SourceDir(), claudeDir(c), cl.ShareList())
 }
 
 type claudeAuth struct {

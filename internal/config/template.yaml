@@ -15,6 +15,8 @@ orgs:
       - ~/github.com/me
     claude:
       isolated: false       # use your normal ~/.claude login
+    codex:
+      isolated: false       # your normal ~/.codex login
     github:
       user: me
     git:
@@ -31,6 +33,8 @@ orgs:
       # settings, skills, plugins and projects are linked from ~/.claude.
       email: me@acme.com
       # sso: true
+    codex: {}               # own CODEX_HOME, own login; config.toml, AGENTS.md, skills linked from ~/.codex
+    gemini: {}              # own GEMINI_CLI_HOME; settings, GEMINI.md, extensions linked from ~/.gemini
     kube:
       contexts: [acme-dev-*, acme-prod]   # names or globs, from ~/.kube/config
       default: acme-dev-eus
@@ -54,3 +58,4 @@ orgs:
       account: acme.1password.com
     env:
       NPM_CONFIG_REGISTRY: https://npm.acme.com
+      OPENAI_BASE_URL: https://ai-gateway.acme.com/v1   # any other AI tool: its key, endpoint or model

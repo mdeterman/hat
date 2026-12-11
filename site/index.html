@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hat: wear a different hat in every terminal</title>
-<meta name="description" content="hat switches your shell between orgs: kube contexts, Claude Code subscription, GitHub and GitLab accounts, cloud CLIs and git identity. Per terminal, and automatically when you cd.">
+<meta name="description" content="hat switches your shell between orgs: kube contexts, Claude Code and Codex subscriptions, GitHub and GitLab accounts, cloud CLIs and git identity. Per terminal, and automatically when you cd.">
 <meta property="og:title" content="hat: wear a different hat in every terminal">
-<meta property="og:description" content="Per-shell org switching for kube, Claude Code, GitHub, GitLab, cloud CLIs and git identity.">
+<meta property="og:description" content="Per-shell org switching for kube, Claude Code, Codex, GitHub, GitLab, cloud CLIs and git identity.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -242,7 +242,7 @@
   <div class="wrap hero">
     <div>
       <h1><span class="kern-w">W</span>ear a different hat in every terminal.</h1>
-      <p class="lede">hat switches your shell to one org’s accounts: kube contexts, Claude Code subscription, GitHub and GitLab, cloud CLIs and git identity. Each terminal wears its own, and <code>cd</code> into an org’s folder switches for you.</p>
+      <p class="lede">hat switches your shell to one org’s accounts: kube contexts, Claude Code and Codex logins, GitHub and GitLab, cloud CLIs and git identity. Each terminal wears its own, and <code>cd</code> into an org’s folder switches for you.</p>
 
       <div class="ticket">
         <span class="stub" aria-hidden="true">🎩</span>
@@ -269,13 +269,14 @@
         <thead><tr><th scope="col">Tool</th><th scope="col">Sets</th><th scope="col">What you get</th></tr></thead>
         <tbody>
           <tr><td>Claude Code</td><td><code>CLAUDE_CONFIG_DIR</code></td><td>A separate subscription per org. Your CLAUDE.md, settings, skills and plugins come along, so only the account changes.</td></tr>
+          <tr><td>Codex, Gemini CLI</td><td><code>CODEX_HOME</code> <code>GEMINI_CLI_HOME</code></td><td>The same for the other coding agents: each org gets its own ChatGPT or Google login, with your AGENTS.md, GEMINI.md, config and skills linked in.</td></tr>
           <tr><td>Kubernetes</td><td><code>KUBECONFIG</code></td><td>Only the org’s own contexts. kubectl, kubectx and helm can’t reach another org’s clusters by accident.</td></tr>
           <tr><td>GitHub</td><td><code>GH_CONFIG_DIR</code></td><td>The right gh account, and git pushes that follow it. Accounts already in your keyring are reused.</td></tr>
           <tr><td>GitLab</td><td><code>GITLAB_HOST</code></td><td>glab pointed at the org’s instance, with its own login if you want one.</td></tr>
           <tr><td>git</td><td><code>GIT_AUTHOR_EMAIL</code> <code>GIT_SSH_COMMAND</code></td><td>Commits under the org’s name and email, pushed with the org’s SSH key.</td></tr>
           <tr><td>Azure, GCP, AWS</td><td><code>AZURE_CONFIG_DIR</code> <code>CLOUDSDK_ACTIVE_CONFIG_NAME</code> <code>AWS_PROFILE</code></td><td>The org’s tenant, gcloud configuration or AWS profile.</td></tr>
           <tr><td>1Password</td><td><code>OP_ACCOUNT</code></td><td><code>op read</code> pulls from the org’s account.</td></tr>
-          <tr><td>Anything else</td><td><code>env:</code></td><td>Registries, API endpoints, feature flags: any variable you list for the org.</td></tr>
+          <tr><td>Anything else</td><td><code>env:</code></td><td>Registries, API endpoints, AI gateways and model keys: any variable you list for the org.</td></tr>
         </tbody>
       </table>
     </div>

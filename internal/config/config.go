@@ -41,6 +41,8 @@ type Org struct {
 	Env         map[string]string `yaml:"env,omitempty"`
 
 	Claude      *Claude      `yaml:"claude,omitempty"`
+	Codex       *AIHome      `yaml:"codex,omitempty"`
+	Gemini      *AIHome      `yaml:"gemini,omitempty"`
 	Kube        *Kube        `yaml:"kube,omitempty"`
 	GitHub      *GitHub      `yaml:"github,omitempty"`
 	GitLab      *GitLab      `yaml:"gitlab,omitempty"`
@@ -85,6 +87,40 @@ func (c *Claude) SourceDir() string {
 	}
 	return ExpandHome("~/.claude")
 }
+
+// AIHome gives an AI CLI that keeps its login in a home folder (Codex,
+// Gemini) its own folder per org, with your settings linked back in.
+type AIHome struct {
+	// Isolated gives the org its own folder, and so its own login.
+	// Default true. false uses your normal one.
+	Isolated *bool    `yaml:"isolated,omitempty"`
+	Share    []string `yaml:"share,omitempty"`
+	Source   string   `yaml:"source,omitempty"`
+}
+
+// DefaultCodexShare is what an isolated Codex home links back to ~/.codex.
+// Sessions and history stay per org.
+var DefaultCodexShare = []string{
+	"config.toml", "AGENTS.md", "hooks.json", "rules", "skills", "plugins", "prompts",
+}
+
+// DefaultGeminiShare is what an isolated Gemini home links back to ~/.gemini.
+var DefaultGeminiShare = []string{
+	"settings.json", "GEMINI.md", "commands", "extensions", "trustedFolders.json",
+}
+
+func (a *AIHome) IsIsolated() bool { return a.Isolated == nil || *a.Isolated }
+
+// ShareList is Share, or def when unset.
+func (a *AIHome) ShareList(def []string) []string {
+	if a.Share != nil {
+		return a.Share
+	}
+	return def
+}
+
+// SourceDir is Source, or def when unset.
+func (a *AIHome) SourceDir(def string) string { return ExpandHome(or(a.Source, def)) }
 
 // Kube picks contexts out of a source kubeconfig into the org's own file.
 type Kube struct {
