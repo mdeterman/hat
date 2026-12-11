@@ -24,22 +24,33 @@ changelog:
   filters:
     exclude: ["^docs:", "^test:", "^chore:"]
 
-# Homebrew, once the repo is public:
-#   1. create the public repo mdeterman/homebrew-tap
-#   2. add a fine-grained token with contents:write on it as the
-#      HOMEBREW_TAP_TOKEN secret, and pass it in release.yml
-#   3. uncomment this; then: brew install mdeterman/tap/hat
-# homebrew_casks:
-#   - name: hat
-#     repository:
-#       owner: mdeterman
-#       name: homebrew-tap
-#       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
-#     homepage: https://github.com/mdeterman/hat
-#     description: Switch your shell between orgs
-#     hooks:
-#       post:
-#         install: |
-#           if OS.mac?
-#             system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/hat"]
-#           end
+# brew install mdeterman/tap/hat. The release pushes the cask to
+# mdeterman/homebrew-tap over SSH with a deploy key that can write only
+# to that repo (secret HOMEBREW_TAP_DEPLOY_KEY).
+homebrew_casks:
+  - name: hat
+    repository:
+      owner: mdeterman
+      name: homebrew-tap
+      branch: main
+      git:
+        url: git@github.com:mdeterman/homebrew-tap.git
+        private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
+    commit_author:
+      name: hat release
+      email: noreply@github.com
+    commit_msg_template: "hat {{ .Tag }}"
+    homepage: https://mdeterman.github.io/hat/
+    description: Switch your shell between orgs
+    license: MIT
+    caveats: |
+      Add to ~/.zshrc (or ~/.bashrc with bash):
+        eval "$(hat init zsh)"
+      Then: hat config init
+    hooks:
+      post:
+        # The binaries aren't notarized: drop the quarantine flag on macOS.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/hat"]
+          end

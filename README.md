@@ -30,22 +30,14 @@ into `~/.local/bin`, after checking it against the release's checksums.
 `HAT_VERSION=v0.2.0` picks a version and `HAT_INSTALL_DIR=...` picks the
 folder.
 
-<details>
-<summary>While the repo is private</summary>
 
-The raw URL needs a login, so fetch the script through `gh` instead. The
-script then downloads through `gh` as well:
+Or with Homebrew (macOS or Linux), which updates with `brew upgrade hat`:
 
 ```sh
-GH_TOKEN=$(gh auth token --user mdeterman) \
-  gh api repos/mdeterman/hat/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
+brew install mdeterman/tap/hat
 ```
-</details>
 
-Other ways to install:
-
-- From source: `go install github.com/mdeterman/hat/cmd/hat@latest`
-- Homebrew: `brew install mdeterman/tap/hat` (coming once the repo is public)
+Or from source: `go install github.com/mdeterman/hat/cmd/hat@latest`.
 
 Then:
 
@@ -192,8 +184,10 @@ then register it in `provider.All`.
 Tag `vX.Y.Z` and push the tag. The release workflow runs GoReleaser, which
 builds `hat_<os>_<arch>.tar.gz` for darwin and linux (amd64, arm64) plus
 `checksums.txt`, and attaches them to a GitHub release. `install.sh` and
-`hat update` read that release. To publish to Homebrew, see the
-commented-out block in `.goreleaser.yaml`.
+`hat update` read that release. GoReleaser also pushes the `hat` cask to
+[mdeterman/homebrew-tap](https://github.com/mdeterman/homebrew-tap), using a
+deploy key (the `HOMEBREW_TAP_DEPLOY_KEY` secret) that can write only to that
+repo.
 
 ## License
 
