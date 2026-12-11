@@ -1,0 +1,45 @@
+version: 2
+project_name: hat
+
+builds:
+  - main: ./cmd/hat
+    binary: hat
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+
+archives:
+  - formats: [tar.gz]
+    # No version in the name, so .../releases/latest/download/<name> is a
+    # stable URL for install.sh; `hat update` looks for the same name.
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files: [README.md, LICENSE*]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:"]
+
+# Homebrew, once the repo is public:
+#   1. create the public repo mdeterman/homebrew-tap
+#   2. add a fine-grained token with contents:write on it as the
+#      HOMEBREW_TAP_TOKEN secret, and pass it in release.yml
+#   3. uncomment this; then: brew install mdeterman/tap/hat
+# homebrew_casks:
+#   - name: hat
+#     repository:
+#       owner: mdeterman
+#       name: homebrew-tap
+#       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+#     homepage: https://github.com/mdeterman/hat
+#     description: Switch your shell between orgs
+#     hooks:
+#       post:
+#         install: |
+#           if OS.mac?
+#             system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/hat"]
+#           end

@@ -1,0 +1,19 @@
+[tools]
+go = "1.27"
+goreleaser = "latest"
+
+[tasks.build]
+description = "Build ./bin/hat"
+run = "go build -o bin/hat ./cmd/hat"
+
+[tasks.test]
+description = "Vet and test"
+run = ["go vet ./...", "go test ./..."]
+
+[tasks.install]
+description = "Install hat into ~/.local/bin"
+run = "GOBIN=$HOME/.local/bin go install -ldflags \"-X main.version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)\" ./cmd/hat"
+
+[tasks.snapshot]
+description = "Local release build of every platform into dist/"
+run = "goreleaser release --snapshot --clean"

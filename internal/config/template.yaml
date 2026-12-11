@@ -1,0 +1,56 @@
+# hat config. Every block under an org is optional: leave one out and
+# hat doesn't touch that tool when you switch to the org.
+#
+# Per-org tool folders live under state_dir/<org>/.
+# state_dir: ~/.local/share/hat
+
+# Org for a new shell whose folder maps to no org. Optional.
+# default: personal
+
+orgs:
+  personal:
+    description: My own stuff
+    color: green            # red green yellow blue magenta cyan, an ANSI number, or #hex
+    dirs:                   # cd into any of these (or below) and the shell switches here
+      - ~/github.com/me
+    claude:
+      isolated: false       # use your normal ~/.claude login
+    github:
+      user: me
+    git:
+      name: Me
+      email: me@example.com
+
+  acme:
+    description: Acme Corp
+    color: blue
+    dirs:
+      - ~/github.com/Acme-*
+    claude:
+      # isolated (the default): own CLAUDE_CONFIG_DIR, own login.
+      # settings, skills, plugins and projects are linked from ~/.claude.
+      email: me@acme.com
+      # sso: true
+    kube:
+      contexts: [acme-dev-*, acme-prod]   # names or globs, from ~/.kube/config
+      default: acme-dev-eus
+    github:
+      user: me-acme
+    gitlab:
+      host: gitlab.acme.com
+    git:
+      email: me@acme.com
+      ssh_key: ~/.ssh/id_acme
+    azure:
+      tenant: 00000000-0000-0000-0000-000000000000
+      subscription: Acme Production
+    gcp:
+      configuration: acme   # gcloud config configurations
+      project: acme-prod
+    aws:
+      profile: acme
+      region: us-east-1
+    onepassword:
+      account: acme.1password.com
+    env:
+      NPM_CONFIG_REGISTRY: https://npm.acme.com
