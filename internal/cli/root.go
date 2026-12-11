@@ -152,7 +152,8 @@ func (a *app) emit(changes []envx.Change) error {
 Add to ~/.zshrc:   eval "$(hat init zsh)"
 or run:            eval "$(hat --print <org>)"`)
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0)
+	// The path comes from the hat shell function's own mktemp.
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0) //nolint:gosec // see above
 	if err != nil {
 		return err
 	}

@@ -66,11 +66,11 @@ func (github) Prepare(c *Ctx) error {
 	}
 	data, err := os.ReadFile(filepath.Join(global, "hosts.yml"))
 	if err != nil {
-		return nil // nothing to reuse: `hat login` will do it
+		return nil //nolint:nilerr // nothing to reuse: `hat login` will do it
 	}
 	var all map[string]ghHost
 	if err := yaml.Unmarshal(data, &all); err != nil {
-		return nil
+		return nil //nolint:nilerr // unreadable: `hat login` will do it
 	}
 	host := c.Org.GitHub.HostName()
 	h, found := all[host]

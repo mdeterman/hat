@@ -199,7 +199,9 @@ a browser for exec-based kube logins.`,
 					}
 					fmt.Fprintf(w, "  %s %s\t%s\n", icon, r.name, r.st.Summary)
 				}
-				w.Flush()
+				if err := w.Flush(); err != nil {
+					return err
+				}
 			}
 			if failed {
 				fmt.Println(ui.Dim.Render("\nfix with: hat login <org> [tool...]"))
@@ -397,7 +399,7 @@ func (a *app) execCmd() *cobra.Command {
 			for _, err := range c.Prepare() {
 				fmt.Fprintln(os.Stderr, ui.Amber.Render("hat: warning:"), err)
 			}
-			run := exec.Command(args[1], args[2:]...)
+			run := exec.CommandContext(cmd.Context(), args[1], args[2:]...)
 			run.Env = c.Environ()
 			run.Stdin, run.Stdout, run.Stderr = os.Stdin, os.Stdout, os.Stderr
 			err = run.Run()
@@ -445,10 +447,10 @@ func (a *app) configCmd() *cobra.Command {
 			if _, err := os.Stat(p); err == nil && !force {
 				return fmt.Errorf("%s already exists (--force to overwrite)", p)
 			}
-			if err := os.MkdirAll(dirOf(p), 0o755); err != nil {
+			if err := os.MkdirAll(dirOf(p), 0o700); err != nil {
 				return err
 			}
-			if err := os.WriteFile(p, config.Template, 0o644); err != nil {
+			if err := os.WriteFile(p, config.Template, 0o600); err != nil {
 				return err
 			}
 			fmt.Println("wrote", p)
@@ -464,12 +466,13 @@ func (a *app) configCmd() *cobra.Command {
 		initCmd,
 		&cobra.Command{
 			Use: "edit", Short: "Open the config in $EDITOR, then check it", Args: cobra.NoArgs,
-			RunE: func(*cobra.Command, []string) error {
+			RunE: func(cmd *cobra.Command, _ []string) error {
 				editor := os.Getenv("EDITOR")
 				if editor == "" {
 					editor = "vi"
 				}
-				ed := exec.Command("sh", "-c", editor+` "$1"`, "sh", path())
+				// $EDITOR may carry flags ("code -w"), so the shell splits it.
+				ed := exec.CommandContext(cmd.Context(), "sh", "-c", editor+` "$1"`, "sh", path()) //nolint:gosec // runs the user's own $EDITOR
 				ed.Stdin, ed.Stdout, ed.Stderr = os.Stdin, os.Stdout, os.Stderr
 				if err := ed.Run(); err != nil {
 					return err

@@ -1,0 +1,31 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+  settings:
+    gosec:
+      excludes:
+        - G204 # running tools (kubectl, gh, az…) with arguments is hat's job
+        - G304 # reading the user's own config and kubeconfig paths
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [errcheck, gosec, noctx]
+formatters:
+  enable: [gofmt, goimports]

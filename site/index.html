@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hat: wear a different hat in every terminal</title>
+<meta name="description" content="hat switches your shell between orgs: kube contexts, Claude Code subscription, GitHub and GitLab accounts, cloud CLIs and git identity. Per terminal, and automatically when you cd.">
+<meta property="og:title" content="hat: wear a different hat in every terminal">
+<meta property="og:description" content="Per-shell org switching for kube, Claude Code, GitHub, GitLab, cloud CLIs and git identity.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E9EDE4;
+    --paper-deep: #DCE3D6;
+    --ink: #1D2321;
+    --ink-soft: #4A5450;
+    --felt: #24302A;
+    --felt-text: #E4E9DF;
+    --felt-dim: #93A399;
+    --ticket: #F2D16B;
+    --acme: #4A7BE0;
+    --personal: #4FAE6E;
+    --bigco: #C04F98;
+    --serif: "Bodoni Moda", "Didot", Georgia, serif;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --measure: 36rem;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 1.0625rem/1.6 var(--sans);
+  }
+  a { color: inherit; text-underline-offset: 0.2em; }
+  :focus-visible { outline: 3px solid var(--acme); outline-offset: 3px; border-radius: 4px; }
+  code, pre, kbd { font-family: var(--mono); }
+  .wrap { width: min(72rem, 100% - 3rem); margin-inline: auto; }
+
+  /* ---- top bar ---- */
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 0; }
+  .brand { font: 700 1.5rem/1 var(--serif); text-decoration: none; }
+  .bar nav { display: flex; gap: 1.5rem; font-size: 0.95rem; }
+  .bar nav a { text-decoration: none; color: var(--ink-soft); }
+  .bar nav a:hover { color: var(--ink); text-decoration: underline; }
+
+  /* ---- hero ---- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 3.5rem;
+    align-items: center;
+    padding: 3rem 0 5rem;
+  }
+  h1 {
+    font: 700 clamp(3rem, 6.4vw, 5.6rem)/0.95 var(--serif);
+    letter-spacing: -0.02em;
+    margin: 0 0 1.5rem;
+    max-width: 11ch;
+  }
+  .kern-w { margin-right: -0.07em; }
+  .lede { font-size: 1.2rem; color: var(--ink-soft); max-width: var(--measure); margin: 0 0 2rem; }
+
+  /* the claim ticket */
+  .ticket {
+    --notch: 10px;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    background: var(--ticket);
+    color: var(--ink);
+    padding: 0.9rem 1rem 0.9rem 0;
+    max-width: 34rem;
+    -webkit-mask: radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket .stub {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    padding: 0 1rem 0 1.4rem;
+    margin-right: 1rem;
+    border-right: 2px dashed rgba(29, 35, 33, 0.35);
+    font-size: 1.4rem;
+  }
+  .ticket code {
+    font-size: 0.86rem;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    padding: 0.2rem 0;
+  }
+  .ticket code::-webkit-scrollbar { display: none; }
+  .copy {
+    margin-left: 0.75rem;
+    font: 600 0.9rem/1 var(--sans);
+    background: var(--ink);
+    color: var(--ticket);
+    border: 0;
+    border-radius: 999px;
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    min-width: 5.2rem;
+  }
+  .copy:hover { background: #000; }
+  .after-ticket { font-size: 0.95rem; color: var(--ink-soft); margin: 1rem 0 0; }
+  .after-ticket code { font-size: 0.85rem; background: var(--paper-deep); padding: 0.1rem 0.35rem; border-radius: 4px; }
+
+  /* the terminal */
+  .term {
+    background: var(--felt);
+    color: var(--felt-text);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -30px rgba(29, 35, 33, 0.55);
+  }
+  .term .band {
+    height: 10px;
+    background: var(--band, var(--felt-dim));
+    transition: background-color 0.6s ease;
+  }
+  .term pre {
+    margin: 0;
+    padding: 1.4rem 1.5rem 1.6rem;
+    min-height: 23.5rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .t-dim { color: var(--felt-dim); }
+  .t-arrow { color: #7FD39B; }
+  .t-kube { color: #8FB4F5; }
+  .t-dir { color: #7FC8D6; font-weight: 600; }
+  .helm { font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif; }
+  .t-out { color: var(--felt-dim); }
+  .caret { display: inline-block; width: 0.55em; height: 1.1em; vertical-align: text-bottom; background: var(--felt-text); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---- sections ---- */
+  section { padding: 4.5rem 0; }
+  section + section { border-top: 1px solid rgba(29, 35, 33, 0.14); }
+  h2 {
+    font: 700 clamp(2rem, 3.6vw, 2.9rem)/1.05 var(--serif);
+    letter-spacing: -0.01em;
+    margin: 0 0 1rem;
+    max-width: 22ch;
+  }
+  .intro { color: var(--ink-soft); max-width: var(--measure); margin: 0 0 2.5rem; }
+
+  /* what switches: a real table */
+  .tools { width: 100%; border-collapse: collapse; }
+  .tools th { text-align: left; font: 600 0.9rem/1.4 var(--sans); color: var(--ink-soft); padding: 0 1rem 0.75rem 0; }
+  .tools td { padding: 1rem 1rem 1rem 0; vertical-align: top; border-top: 1px solid rgba(29, 35, 33, 0.14); }
+  .tools td:first-child { font-weight: 600; white-space: nowrap; }
+  .tools td:nth-child(2) code { font-size: 0.82rem; background: var(--paper-deep); padding: 0.15rem 0.4rem; border-radius: 4px; white-space: nowrap; line-height: 2; }
+  .tools td:last-child { color: var(--ink-soft); max-width: 34rem; }
+
+  /* how it works: a real sequence */
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+  .steps li { counter-increment: step; }
+  .steps li::before {
+    content: counter(step);
+    display: block;
+    font: 500 3.2rem/1 var(--serif);
+    margin-bottom: 0.75rem;
+    color: var(--ink);
+  }
+  .steps h3 { font: 600 1.1rem/1.35 var(--sans); margin: 0 0 0.4rem; }
+  .steps p { margin: 0; color: var(--ink-soft); }
+  .note { margin: 2.5rem 0 0; max-width: var(--measure); color: var(--ink-soft); }
+
+  /* config */
+  .split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 3.5rem; align-items: start; }
+  .split p { max-width: var(--measure); color: var(--ink-soft); }
+  .code {
+    background: var(--felt);
+    color: var(--felt-text);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem;
+    font-size: 0.86rem;
+    line-height: 1.65;
+    overflow-x: auto;
+    margin: 0;
+  }
+  .y-key { color: #8FB4F5; }
+  .y-com { color: var(--felt-dim); }
+
+  /* commands */
+  .cmds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3.5rem; margin: 0; }
+  .cmds div { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 1rem; padding: 0.9rem 0; border-top: 1px solid rgba(29, 35, 33, 0.14); }
+  .cmds dt code { font-size: 0.9rem; font-weight: 600; }
+  .cmds dd { margin: 0; color: var(--ink-soft); }
+
+  footer { padding: 3rem 0 4rem; border-top: 1px solid rgba(29, 35, 33, 0.14); color: var(--ink-soft); font-size: 0.95rem; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @media (max-width: 960px) {
+    .hero, .split { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .steps { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .cmds { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(72rem, 100% - 2rem); }
+    .term pre { font-size: 0.78rem; min-height: 21rem; padding: 1.1rem; }
+    .tools thead { display: none; }
+    .tools tr { display: block; border-top: 1px solid rgba(29, 35, 33, 0.14); padding: 0.9rem 0; }
+    .tools td { display: block; border: 0; padding: 0.15rem 0; }
+    .cmds div { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+    .bar nav a:not(.gh) { display: none; }
+    .ticket code { white-space: normal; word-break: break-all; line-height: 1.5; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .caret { animation: none; }
+    .term .band { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap bar">
+  <a class="brand" href="#">🎩 hat</a>
+  <nav aria-label="Main">
+    <a href="#switches">What it switches</a>
+    <a href="#how">How it works</a>
+    <a href="#config">Config</a>
+    <a class="gh" href="https://github.com/mdeterman/hat">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1><span class="kern-w">W</span>ear a different hat in every terminal.</h1>
+      <p class="lede">hat switches your shell to one org’s accounts: kube contexts, Claude Code subscription, GitHub and GitLab, cloud CLIs and git identity. Each terminal wears its own, and <code>cd</code> into an org’s folder switches for you.</p>
+
+      <div class="ticket">
+        <span class="stub" aria-hidden="true">🎩</span>
+        <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/mdeterman/hat/main/install.sh | sh</code>
+        <button class="copy" type="button" data-copy="install-cmd">Copy</button>
+      </div>
+      <p class="after-ticket">macOS and Linux. Then add <code>eval "$(hat init zsh)"</code> to your <code>~/.zshrc</code>.</p>
+    </div>
+
+    <div>
+      <div class="term" id="term">
+        <div class="band" aria-hidden="true"></div>
+        <pre aria-hidden="true" id="term-out"></pre>
+      </div>
+      <p class="sr-only">Demo: changing into an Acme project folder switches the shell to the acme hat, so kubectl only sees Acme’s clusters. Changing into a personal project switches to the personal hat and its GitHub account. hat off restores the shell.</p>
+    </div>
+  </div>
+
+  <section id="switches">
+    <div class="wrap">
+      <h2>One switch, every tool that cares who you are</h2>
+      <p class="intro">hat only sets environment variables that point each tool at the org’s own config. Your global kubeconfig, Claude login and gh accounts are never rewritten, so <code>hat off</code> puts back exactly what you had.</p>
+      <table class="tools">
+        <thead><tr><th scope="col">Tool</th><th scope="col">Sets</th><th scope="col">What you get</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Code</td><td><code>CLAUDE_CONFIG_DIR</code></td><td>A separate subscription per org. Your CLAUDE.md, settings, skills and plugins come along, so only the account changes.</td></tr>
+          <tr><td>Kubernetes</td><td><code>KUBECONFIG</code></td><td>Only the org’s own contexts. kubectl, kubectx and helm can’t reach another org’s clusters by accident.</td></tr>
+          <tr><td>GitHub</td><td><code>GH_CONFIG_DIR</code></td><td>The right gh account, and git pushes that follow it. Accounts already in your keyring are reused.</td></tr>
+          <tr><td>GitLab</td><td><code>GITLAB_HOST</code></td><td>glab pointed at the org’s instance, with its own login if you want one.</td></tr>
+          <tr><td>git</td><td><code>GIT_AUTHOR_EMAIL</code> <code>GIT_SSH_COMMAND</code></td><td>Commits under the org’s name and email, pushed with the org’s SSH key.</td></tr>
+          <tr><td>Azure, GCP, AWS</td><td><code>AZURE_CONFIG_DIR</code> <code>CLOUDSDK_ACTIVE_CONFIG_NAME</code> <code>AWS_PROFILE</code></td><td>The org’s tenant, gcloud configuration or AWS profile.</td></tr>
+          <tr><td>1Password</td><td><code>OP_ACCOUNT</code></td><td><code>op read</code> pulls from the org’s account.</td></tr>
+          <tr><td>Anything else</td><td><code>env:</code></td><td>Registries, API endpoints, feature flags: any variable you list for the org.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How a shell puts on a hat</h2>
+      <p class="intro">A program can’t change the shell that started it, so hat pairs a small Go binary with a shell function.</p>
+      <ol class="steps">
+        <li>
+          <h3>You switch, or you cd</h3>
+          <p><code>hat acme</code>, the picker, or entering a folder mapped to an org. A manual pick stays until you walk into another org’s folder.</p>
+        </li>
+        <li>
+          <h3>The binary works out the change</h3>
+          <p>It prepares the org’s folders, then writes the <code>export</code> and <code>unset</code> lines that take this shell from its current hat to the new one.</p>
+        </li>
+        <li>
+          <h3>Your shell applies it</h3>
+          <p>The <code>hat</code> shell function sources those lines. Only this terminal changes; the one next to it keeps its own hat.</p>
+        </li>
+      </ol>
+      <p class="note">Your own values are saved in the shell as you go, so taking the hat off restores them. Nothing is kept on disk.</p>
+    </div>
+  </section>
+
+  <section id="config">
+    <div class="wrap split">
+      <div>
+        <h2>Describe each org once</h2>
+        <p>One YAML file. Every block is optional: leave one out and hat leaves that tool alone for the org.</p>
+        <p>Folder patterns can use globs per path segment, and the most specific match wins. Run <code>hat doctor</code> to see which logins each org still needs, and <code>hat login</code> to fix them.</p>
+      </div>
+<pre class="code"><code><span class="y-com"># ~/.config/hat/config.yaml</span>
+<span class="y-key">orgs:</span>
+  <span class="y-key">personal:</span>
+    <span class="y-key">color:</span> green
+    <span class="y-key">dirs:</span> [~/code]
+    <span class="y-key">claude:</span> { <span class="y-key">isolated:</span> false }   <span class="y-com"># your usual login</span>
+    <span class="y-key">github:</span> { <span class="y-key">user:</span> me }
+
+  <span class="y-key">acme:</span>
+    <span class="y-key">color:</span> blue
+    <span class="y-key">dirs:</span> [~/work/acme, ~/github.com/Acme-*]
+    <span class="y-key">claude:</span> { <span class="y-key">email:</span> me@acme.com }
+    <span class="y-key">kube:</span>
+      <span class="y-key">contexts:</span> [acme-dev-*, acme-prod-eus]
+      <span class="y-key">default:</span> acme-dev-eus
+    <span class="y-key">github:</span> { <span class="y-key">user:</span> me-acme }
+    <span class="y-key">git:</span> { <span class="y-key">email:</span> me@acme.com, <span class="y-key">ssh_key:</span> ~/.ssh/id_acme }
+    <span class="y-key">azure:</span> { <span class="y-key">tenant:</span> &lt;tenant-id&gt; }</code></pre>
+    </div>
+  </section>
+
+  <section id="commands">
+    <div class="wrap">
+      <h2>The whole vocabulary</h2>
+      <p class="intro">Tab completion knows your orgs and each org’s tools.</p>
+      <dl class="cmds">
+        <div><dt><code>hat</code></dt><dd>Pick a hat from a list.</dd></div>
+        <div><dt><code>hat acme</code></dt><dd>Put on the acme hat in this shell.</dd></div>
+        <div><dt><code>hat doctor</code></dt><dd>Check every login for the current hat.</dd></div>
+        <div><dt><code>hat login claude</code></dt><dd>Log in to one tool for the current hat.</dd></div>
+        <div><dt><code>hat exec acme -- …</code></dt><dd>Run one command in another hat.</dd></div>
+        <div><dt><code>hat kube sync</code></dt><dd>Copy newly added clusters into each org.</dd></div>
+        <div><dt><code>hat update</code></dt><dd>Install the latest release, checksum verified.</dd></div>
+        <div><dt><code>hat off</code></dt><dd>Take the hat off and restore your shell.</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>🎩 hat is open source, written in Go.</span>
+    <a href="https://github.com/mdeterman/hat">Source and releases on GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Copy buttons
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const text = document.getElementById(btn.dataset.copy).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied";
+      } catch {
+        btn.textContent = "Select it";
+      }
+      setTimeout(() => (btn.textContent = "Copy"), 1800);
+    });
+  });
+
+  // Terminal demo: the band takes the color of the hat the shell is wearing.
+  const COLORS = { acme: "var(--acme)", personal: "var(--personal)" };
+  const hats = {
+    none: { dir: "~", kube: "" },
+    acme: { hat: "acme", kube: "acme-dev-eus" },
+    personal: { hat: "personal", kube: "" },
+  };
+  const script = [
+    { wear: "none", dir: "~", cmd: "cd ~/work/acme/api" },
+    { out: '<span class="t-dim">hat →</span> <b style="color:var(--acme)">acme</b> <span class="t-dim">(claude, kube, github, azure)</span>', wear: "acme" },
+    { wear: "acme", dir: "api", cmd: "kubectl config get-contexts -o name" },
+    { out: '<span class="t-out">acme-dev-eus\nacme-prod-eus</span>' },
+    { wear: "acme", dir: "api", cmd: "cd ~/code/side-project" },
+    { out: '<span class="t-dim">hat →</span> <b style="color:var(--personal)">personal</b> <span class="t-dim">(claude, github, git)</span>', wear: "personal" },
+    { wear: "personal", dir: "side-project", cmd: "gh api user -q .login" },
+    { out: '<span class="t-out">me</span>' },
+    { wear: "personal", dir: "side-project", cmd: "hat off" },
+    { out: '<span class="t-dim">hat → off</span>', wear: "none" },
+    { wear: "none", dir: "~", cmd: "" },
+  ];
+
+  const out = document.getElementById("term-out");
+  const term = document.getElementById("term");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function prompt(wear, dir) {
+    const h = hats[wear];
+    let p = "";
+    if (h.hat) p += `<b style="color:${COLORS[h.hat]}">🎩 ${h.hat}</b> `;
+    if (h.kube) p += `<span class="t-kube">(<span class="helm">⎈</span>|${h.kube})</span> `;
+    return p + `<span class="t-arrow">➜</span>  <span class="t-dir">${dir}</span> `;
+  }
+  function setBand(wear) {
+    const h = hats[wear];
+    term.style.setProperty("--band", h.hat ? COLORS[h.hat] : "var(--felt-dim)");
+  }
+
+  function renderStatic() {
+    let html = "";
+    let last = "none";
+    for (const s of script) {
+      if (s.cmd !== undefined) html += prompt(s.wear, s.dir) + s.cmd + "\n";
+      if (s.out) html += s.out + "\n";
+      if (s.wear) last = s.wear;
+    }
+    out.innerHTML = html.trimEnd();
+    setBand("acme");
+  }
+
+  async function play() {
+    for (;;) {
+      out.innerHTML = "";
+      setBand("none");
+      await sleep(700);
+      for (const s of script) {
+        if (s.cmd !== undefined) {
+          const line = document.createElement("span");
+          line.innerHTML = prompt(s.wear, s.dir);
+          const typed = document.createElement("span");
+          const caret = document.createElement("span");
+          caret.className = "caret";
+          line.append(typed, caret);
+          out.append(line);
+          await sleep(500);
+          for (const ch of s.cmd) {
+            typed.textContent += ch;
+            await sleep(38 + Math.random() * 40);
+          }
+          await sleep(s.cmd ? 350 : 2600);
+          caret.remove();
+          out.append("\n");
+        }
+        if (s.out) {
+          const o = document.createElement("span");
+          o.innerHTML = s.out + "\n";
+          out.append(o);
+          if (s.wear) setBand(s.wear);
+          await sleep(900);
+        }
+      }
+    }
+  }
+
+  if (reduce) renderStatic();
+  else play();
+</script>
+</body>
+</html>

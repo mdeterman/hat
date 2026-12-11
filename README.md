@@ -1,5 +1,7 @@
 # 🎩 hat
 
+[![ci](https://github.com/mdeterman/hat/actions/workflows/ci.yml/badge.svg)](https://github.com/mdeterman/hat/actions/workflows/ci.yml)
+
 Wear a different hat in every terminal. One command (or just `cd`) switches
 your shell to an org: Kubernetes contexts, Claude Code subscription, GitHub
 and GitLab accounts, git identity, Azure / GCP / AWS, 1Password, and any
@@ -168,10 +170,16 @@ The shell keeps its own bookkeeping, so nothing is stored on disk:
 ## Development
 
 ```sh
-mise run test      # vet + tests
+mise run check     # everything CI runs: tests, golangci-lint, shellcheck, govulncheck
 mise run install   # build into ~/.local/bin
 mise run snapshot  # local release build of every platform into dist/
+mise run site      # preview the GitHub Pages site (site/) on localhost:8000
 ```
+
+CI runs tests on Linux and macOS (with the race detector), golangci-lint,
+shellcheck, govulncheck (also weekly, for new CVEs) and gitleaks.
+Dependabot keeps Go modules and actions current. CodeQL turns on once the
+repo is public.
 
 To add a tool, add a provider in `internal/provider` that implements `Env`,
 `Prepare`, `Status` and `Login`. Add its config block in `internal/config`,

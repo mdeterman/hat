@@ -1,6 +1,8 @@
 [tools]
 go = "1.27"
 goreleaser = "latest"
+golangci-lint = "latest"
+shellcheck = "latest"
 
 [tasks.build]
 description = "Build ./bin/hat"
@@ -9,6 +11,22 @@ run = "go build -o bin/hat ./cmd/hat"
 [tasks.test]
 description = "Vet and test"
 run = ["go vet ./...", "go test ./..."]
+
+[tasks.lint]
+description = "golangci-lint and shellcheck"
+run = ["golangci-lint run ./...", "shellcheck install.sh"]
+
+[tasks.vuln]
+description = "Check dependencies and the Go toolchain for known CVEs"
+run = "go run golang.org/x/vuln/cmd/govulncheck@latest ./..."
+
+[tasks.check]
+description = "Everything CI runs"
+depends = ["test", "lint", "vuln"]
+
+[tasks.site]
+description = "Serve the GitHub Pages site on http://localhost:8000"
+run = "python3 -m http.server 8000 --directory site"
 
 [tasks.install]
 description = "Install hat into ~/.local/bin"
