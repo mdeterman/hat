@@ -142,6 +142,39 @@ your `gh` login. Homebrew installs update with `brew upgrade`.
 | `onepassword` | `OP_ACCOUNT` | |
 | `env` | anything | Applied last, so it can override the rest. Use it for other AI tools that read keys or endpoints from the environment (`ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `CURSOR_API_KEY`, `OLLAMA_HOST`). |
 
+### Instructions per org
+
+`instructions: acme.md` on an org (relative to the config file, or a full
+path) gives its AI tools org-only rules. In each isolated `claude`, `codex` and
+`gemini` folder, hat writes `CLAUDE.md`, `AGENTS.md` or `GEMINI.md` as your
+global file followed by the org's file, and rewrites it on every switch. So
+keep shared rules in `~/.claude/CLAUDE.md` and move client-specific ones
+(their cloud tenant, review rules, ticket format) into the org's file. A
+shared (`isolated: false`) tool reads only your global file; `doctor` says so.
+hat never overwrites a `CLAUDE.md` you put in the org's folder yourself.
+
+### Claude settings per org
+
+`claude.settings` is merged over your `~/.claude/settings.json` in that org's
+folder only, the way Claude Code merges its own scopes: objects key by key,
+lists joined (your hooks and permissions stay), anything else replaced.
+
+```yaml
+acme:
+  claude:
+    settings:
+      model: sonnet
+      effortLevel: medium
+      hooks:
+        PostToolUse:
+          - matcher: Write|Edit
+            hooks: [{ type: command, command: ~/bin/acme-lint }]
+```
+
+hat rewrites the merged file only when your global settings or the org's
+`settings` change, so what Claude saves there in between (`/model`, plugins)
+is kept until then.
+
 Per-org folders live in `~/.local/share/hat/<org>/`.
 
 ## How it works

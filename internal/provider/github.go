@@ -88,8 +88,27 @@ func (github) Prepare(c *Ctx) error {
 
 var ghAccountRE = regexp.MustCompile(`account (\S+)`)
 
+// ghTokenVars are the variables gh reads a token from for host, in its
+// order of precedence. A token there beats every account in hosts.yml.
+func ghTokenVars(host string) []string {
+	if host == "github.com" {
+		return []string{"GH_TOKEN", "GITHUB_TOKEN"}
+	}
+	return []string{"GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"}
+}
+
 func (github) Status(ctx context.Context, c *Ctx) Status {
 	host := c.Org.GitHub.HostName()
+	env := orgEnv(c)
+	for _, k := range ghTokenVars(host) {
+		if env[k] == "" {
+			continue
+		}
+		if _, fromHat := c.Env[k]; fromHat {
+			break // the org's env: block sets it on purpose
+		}
+		return warn("$%s is set in this shell, so gh and git use that token, not the org's account (unset %s)", k, k)
+	}
 	out, err := c.Output(ctx, "gh", "auth", "status", "--hostname", host, "--active")
 	m := ghAccountRE.FindStringSubmatch(out)
 	if err != nil || m == nil {

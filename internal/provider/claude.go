@@ -31,6 +31,12 @@ func (claude) Prepare(c *Ctx) error {
 	if !cl.IsIsolated() {
 		return nil
 	}
+	if err := writeInstructions(c, cl.SourceDir(), claudeDir(c), "CLAUDE.md"); err != nil {
+		return err
+	}
+	if err := writeSettings(cl.SourceDir(), claudeDir(c), cl.Settings); err != nil {
+		return err
+	}
 	return linkShared(cl.SourceDir(), claudeDir(c), cl.ShareList())
 }
 
@@ -71,6 +77,15 @@ func (claude) Status(ctx context.Context, c *Ctx) Status {
 	}
 	if !c.Org.Claude.IsIsolated() {
 		sum += " · shared ~/.claude"
+		if n := instructionsNote(c, false); n != "" {
+			return warn("%s%s", sum, n)
+		}
+		if len(c.Org.Claude.Settings) > 0 {
+			return warn("%s; settings not applied (shared folder, set isolated: true)", sum)
+		}
+	}
+	if m, ok := c.Org.Claude.Settings["model"].(string); ok && m != "" {
+		sum += " · model " + m
 	}
 	return ok("%s", sum)
 }

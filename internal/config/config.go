@@ -39,6 +39,10 @@ type Org struct {
 	Color       string            `yaml:"color,omitempty"`
 	Dirs        []string          `yaml:"dirs,omitempty"`
 	Env         map[string]string `yaml:"env,omitempty"`
+	// Instructions is a Markdown file of org-only rules for AI tools. hat
+	// appends it to your global CLAUDE.md / AGENTS.md / GEMINI.md in the
+	// org's isolated folders. Relative paths start at the config's folder.
+	Instructions string `yaml:"instructions,omitempty"`
 
 	Claude      *Claude      `yaml:"claude,omitempty"`
 	Codex       *AIHome      `yaml:"codex,omitempty"`
@@ -64,6 +68,10 @@ type Claude struct {
 	// settings, skills and plugins follow you. Default: DefaultClaudeShare.
 	Share  []string `yaml:"share,omitempty"`
 	Source string   `yaml:"source,omitempty"`
+	// Settings are merged over your settings.json for this org only, the
+	// way Claude Code merges scopes: e.g. {model: sonnet} or extra hooks.
+	// Needs isolated.
+	Settings map[string]any `yaml:"settings,omitempty"`
 }
 
 // DefaultClaudeShare is what an isolated Claude folder links back to ~/.claude.
@@ -307,6 +315,18 @@ func (c *Config) StateRoot() string {
 		base = ExpandHome("~/.local/share")
 	}
 	return filepath.Join(base, "hat")
+}
+
+// InstructionsPath is the org's instructions file, or "" if it has none.
+func (c *Config) InstructionsPath(o *Org) string {
+	if o.Instructions == "" {
+		return ""
+	}
+	p := ExpandHome(o.Instructions)
+	if !filepath.IsAbs(p) && c.Path != "" {
+		p = filepath.Join(filepath.Dir(c.Path), p)
+	}
+	return p
 }
 
 // OrgDir is the org's own state folder.
