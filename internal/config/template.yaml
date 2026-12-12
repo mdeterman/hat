@@ -29,7 +29,7 @@ orgs:
     # Acme-only rules for Claude, Codex and Gemini: added after your global
     # CLAUDE.md / AGENTS.md / GEMINI.md in this org's isolated folders.
     # Relative to this file.
-    instructions: acme.md
+    # instructions: acme.md
     dirs:
       - ~/github.com/Acme-*
     claude:

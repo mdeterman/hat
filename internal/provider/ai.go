@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -121,10 +122,12 @@ func (codex) Prepare(c *Ctx) error {
 		return nil
 	}
 	src := a.SourceDir("~/.codex")
-	if err := writeInstructions(c, src, codexDir(c), "AGENTS.md"); err != nil {
-		return err
-	}
-	return linkShared(src, codexDir(c), a.ShareList(config.DefaultCodexShare))
+	// Link even when the instructions fail, so the tool still gets your
+	// global files.
+	return errors.Join(
+		writeInstructions(c, src, codexDir(c), "AGENTS.md"),
+		linkShared(src, codexDir(c), a.ShareList(config.DefaultCodexShare)),
+	)
 }
 
 func (codex) Status(ctx context.Context, c *Ctx) Status {
@@ -187,10 +190,12 @@ func (gemini) Prepare(c *Ctx) error {
 		return nil
 	}
 	src := a.SourceDir("~/.gemini")
-	if err := writeInstructions(c, src, geminiDir(c), "GEMINI.md"); err != nil {
-		return err
-	}
-	return linkShared(src, geminiDir(c), a.ShareList(config.DefaultGeminiShare))
+	// Link even when the instructions fail, so the tool still gets your
+	// global files.
+	return errors.Join(
+		writeInstructions(c, src, geminiDir(c), "GEMINI.md"),
+		linkShared(src, geminiDir(c), a.ShareList(config.DefaultGeminiShare)),
+	)
 }
 
 func (gemini) Status(_ context.Context, c *Ctx) Status {

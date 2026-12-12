@@ -14,6 +14,13 @@ func TestTemplateParses(t *testing.T) {
 	if got := cfg.Names(); len(got) != 2 || got[0] != "personal" || got[1] != "acme" {
 		t.Fatalf("org order = %v", got)
 	}
+	// The starter config must not point at files `hat config init` doesn't
+	// write: switching to an org would warn on every cd.
+	for _, o := range cfg.Orgs {
+		if o.Instructions != "" {
+			t.Errorf("org %s: template sets instructions %q, a file that doesn't exist", o.Name, o.Instructions)
+		}
+	}
 }
 
 func TestParseRejectsUnknownFields(t *testing.T) {

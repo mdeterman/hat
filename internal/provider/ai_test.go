@@ -193,3 +193,23 @@ func TestWriteSettings(t *testing.T) {
 		t.Fatalf("link not restored: %q", l)
 	}
 }
+
+func TestMissingInstructionsStillLinks(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src")
+	if err := os.MkdirAll(src, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "CLAUDE.md"), []byte("global"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{Path: filepath.Join(root, "config.yaml"), StateDir: filepath.Join(root, "state")}
+	org := &config.Org{Name: "acme", Instructions: "missing.md", Claude: &config.Claude{Source: src, Share: []string{"CLAUDE.md"}}}
+	c := &Ctx{Cfg: cfg, Org: org, Dir: cfg.OrgDir(org)}
+	if err := (claude{}).Prepare(c); err == nil {
+		t.Fatal("want an error naming the missing instructions file")
+	}
+	if l, _ := os.Readlink(filepath.Join(claudeDir(c), "CLAUDE.md")); l != filepath.Join(src, "CLAUDE.md") {
+		t.Fatalf("global CLAUDE.md not linked as a fallback: %q", l)
+	}
+}

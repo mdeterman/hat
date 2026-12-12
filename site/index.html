@@ -7,6 +7,14 @@
 <meta name="description" content="hat switches your shell between orgs: kube contexts, Claude Code and Codex subscriptions, GitHub and GitLab accounts, cloud CLIs and git identity. Per terminal, and automatically when you cd.">
 <meta property="og:title" content="hat: wear a different hat in every terminal">
 <meta property="og:description" content="Per-shell org switching for kube, Claude Code, Codex, GitHub, GitLab, cloud CLIs and git identity.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdeterman.github.io/hat/">
+<meta property="og:image" content="https://mdeterman.github.io/hat/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="hat: wear a different hat in every terminal. A terminal whose title bar shows the acme hat.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mdeterman.github.io/hat/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +29,10 @@
     --felt-text: #E4E9DF;
     --felt-dim: #93A399;
     --ticket: #F2D16B;
-    --acme: #4A7BE0;
+    --acme: #6C96EE;
+    --focus: #2F5FC4;
+    --warn: #F2D16B;
+    --bad: #EE8A7C;
     --personal: #4FAE6E;
     --bigco: #C04F98;
     --serif: "Bodoni Moda", "Didot", Georgia, serif;
@@ -38,7 +49,7 @@
     font: 400 1.0625rem/1.6 var(--sans);
   }
   a { color: inherit; text-underline-offset: 0.2em; }
-  :focus-visible { outline: 3px solid var(--acme); outline-offset: 3px; border-radius: 4px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
   code, pre, kbd { font-family: var(--mono); }
   .wrap { width: min(72rem, 100% - 3rem); margin-inline: auto; }
 
@@ -66,6 +77,20 @@
   .kern-w { margin-right: -0.07em; }
   .lede { font-size: 1.2rem; color: var(--ink-soft); max-width: var(--measure); margin: 0 0 2rem; }
 
+  /* which install: the buttons swap the command on the ticket */
+  .install-pick { display: flex; gap: 1.25rem; margin: 0 0 0.6rem; }
+  .install-pick button {
+    font: 400 0.95rem/1.4 var(--sans);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0.15rem 0;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .install-pick button:hover { color: var(--ink); }
+  .install-pick button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+
   /* the claim ticket */
   .ticket {
     --notch: 10px;
@@ -92,13 +117,14 @@
     font-size: 1.4rem;
   }
   .ticket code {
-    font-size: 0.86rem;
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: none;
+    font-size: 0.84rem;
+    line-height: 1.5;
     padding: 0.2rem 0;
+    min-height: 3em;            /* two lines, so the ticket doesn't jump between commands */
+    display: flex;
+    align-items: center;
   }
-  .ticket code::-webkit-scrollbar { display: none; }
+  .ticket code > span { min-width: 0; overflow-wrap: anywhere; }
   .copy {
     margin-left: 0.75rem;
     font: 600 0.9rem/1 var(--sans);
@@ -123,14 +149,19 @@
     box-shadow: 0 30px 60px -30px rgba(29, 35, 33, 0.55);
   }
   .term .band {
-    height: 10px;
-    background: var(--band, var(--felt-dim));
-    transition: background-color 0.6s ease;
+    display: flex;
+    align-items: center;
+    height: 2.4rem;
+    padding: 0 1.5rem;
+    background: var(--band, #5C6B63);
+    color: var(--band-ink, var(--felt-text));
+    font: 600 0.9rem/1 var(--sans);
+    transition: background-color 0.6s ease, color 0.6s ease;
   }
   .term pre {
     margin: 0;
     padding: 1.4rem 1.5rem 1.6rem;
-    min-height: 23.5rem;
+    min-height: 20.5rem;
     font-size: 0.9rem;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -142,6 +173,9 @@
   .t-dir { color: #7FC8D6; font-weight: 600; }
   .helm { font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif; }
   .t-out { color: var(--felt-dim); }
+  .t-ok { color: #7FD39B; }
+  .t-warn { color: var(--warn); }
+  .t-bad { color: var(--bad); }
   .caret { display: inline-block; width: 0.55em; height: 1.1em; vertical-align: text-bottom; background: var(--felt-text); animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
@@ -155,6 +189,12 @@
     max-width: 22ch;
   }
   .intro { color: var(--ink-soft); max-width: var(--measure); margin: 0 0 2.5rem; }
+
+  /* why: three mishaps, set large */
+  .mishaps { list-style: none; padding: 0; margin: 0 0 2rem; max-width: 46rem; }
+  .mishaps li { font: 500 clamp(1.25rem, 2.1vw, 1.6rem)/1.35 var(--serif); padding: 0.9rem 0; border-top: 1px solid rgba(29, 35, 33, 0.14); }
+  .mishaps li:last-child { border-bottom: 1px solid rgba(29, 35, 33, 0.14); }
+  .mishaps code { font-size: 0.8em; }
 
   /* what switches: a real table */
   .tools { width: 100%; border-collapse: collapse; }
@@ -195,6 +235,8 @@
   .y-com { color: var(--felt-dim); }
 
   /* commands */
+  .cmd-group { font: 600 1.1rem/1.35 var(--sans); margin: 2.5rem 0 0.75rem; }
+  .cmd-group:first-of-type { margin-top: 0; }
   .cmds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3.5rem; margin: 0; }
   .cmds div { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 1rem; padding: 0.9rem 0; border-top: 1px solid rgba(29, 35, 33, 0.14); }
   .cmds dt code { font-size: 0.9rem; font-weight: 600; }
@@ -212,13 +254,14 @@
   }
   @media (max-width: 640px) {
     .wrap { width: min(72rem, 100% - 2rem); }
-    .term pre { font-size: 0.78rem; min-height: 21rem; padding: 1.1rem; }
+    .term pre { font-size: 0.78rem; min-height: 19rem; padding: 1.1rem; }
+    .term .band { padding: 0 1.1rem; }
     .tools thead { display: none; }
     .tools tr { display: block; border-top: 1px solid rgba(29, 35, 33, 0.14); padding: 0.9rem 0; }
     .tools td { display: block; border: 0; padding: 0.15rem 0; }
     .cmds div { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
     .bar nav a:not(.gh) { display: none; }
-    .ticket code { white-space: normal; word-break: break-all; line-height: 1.5; }
+    .ticket code { font-size: 0.78rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .caret { animation: none; }
@@ -231,6 +274,7 @@
 <header class="wrap bar">
   <a class="brand" href="#">🎩 hat</a>
   <nav aria-label="Main">
+    <a href="#why">Why</a>
     <a href="#switches">What it switches</a>
     <a href="#how">How it works</a>
     <a href="#config">Config</a>
@@ -244,22 +288,39 @@
       <h1><span class="kern-w">W</span>ear a different hat in every terminal.</h1>
       <p class="lede">hat switches your shell to one org’s accounts: kube contexts, Claude Code and Codex logins, GitHub and GitLab, cloud CLIs and git identity. Each terminal wears its own, and <code>cd</code> into an org’s folder switches for you.</p>
 
+      <div class="install-pick" role="group" aria-label="Install with">
+        <button type="button" aria-pressed="true" data-install="curl">curl</button>
+        <button type="button" aria-pressed="false" data-install="brew">Homebrew</button>
+      </div>
       <div class="ticket">
         <span class="stub" aria-hidden="true">🎩</span>
-        <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/mdeterman/hat/main/install.sh | sh</code>
+        <code id="install-cmd"><span>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>mdeterman/<wbr>hat/<wbr>main/<wbr>install.sh | sh</span></code>
         <button class="copy" type="button" data-copy="install-cmd">Copy</button>
       </div>
-      <p class="after-ticket">macOS and Linux. Or <code>brew install mdeterman/tap/hat</code>. Then add <code>eval "$(hat init zsh)"</code> to your <code>~/.zshrc</code>.</p>
+      <p class="after-ticket">macOS and Linux. Then add <code>eval "$(hat init zsh)"</code> to your <code>~/.zshrc</code> and run <code>hat config init</code>.</p>
     </div>
 
     <div>
       <div class="term" id="term">
-        <div class="band" aria-hidden="true"></div>
+        <div class="band" id="term-band" aria-hidden="true">no hat</div>
         <pre aria-hidden="true" id="term-out"></pre>
       </div>
       <p class="sr-only">Demo: changing into an Acme project folder switches the shell to the acme hat, so kubectl only sees Acme’s clusters. Changing into a personal project switches to the personal hat and its GitHub account. hat off restores the shell.</p>
     </div>
   </div>
+
+  <section id="why">
+    <div class="wrap">
+      <h2>The wrong account is always one command away</h2>
+      <p class="intro">Every tool keeps one global “current” account. With two employers, or a client and a side project, that account is wrong half the time.</p>
+      <ul class="mishaps">
+        <li>A <code>git push</code> to the client’s repo, signed with your personal email.</li>
+        <li>A <code>kubectl delete</code> that lands on the other company’s cluster.</li>
+        <li>An afternoon of Claude Code, billed to the wrong subscription.</li>
+      </ul>
+      <p class="intro">hat ties the account to the terminal you’re in, so the folder you’re working in decides, not whatever you logged in to last.</p>
+    </div>
+  </section>
 
   <section id="switches">
     <div class="wrap">
@@ -268,7 +329,7 @@
       <table class="tools">
         <thead><tr><th scope="col">Tool</th><th scope="col">Sets</th><th scope="col">What you get</th></tr></thead>
         <tbody>
-          <tr><td>Claude Code</td><td><code>CLAUDE_CONFIG_DIR</code></td><td>A separate subscription per org. Your CLAUDE.md, settings, skills and plugins come along, so only the account changes.</td></tr>
+          <tr><td>Claude Code</td><td><code>CLAUDE_CONFIG_DIR</code></td><td>A separate subscription per org. Your CLAUDE.md, settings, skills and plugins come along, and an org can add its own rules and settings on top.</td></tr>
           <tr><td>Codex, Gemini CLI</td><td><code>CODEX_HOME</code> <code>GEMINI_CLI_HOME</code></td><td>The same for the other coding agents: each org gets its own ChatGPT or Google login, with your AGENTS.md, GEMINI.md, config and skills linked in.</td></tr>
           <tr><td>Kubernetes</td><td><code>KUBECONFIG</code></td><td>Only the org’s own contexts. kubectl, kubectx and helm can’t reach another org’s clusters by accident.</td></tr>
           <tr><td>GitHub</td><td><code>GH_CONFIG_DIR</code></td><td>The right gh account, and git pushes that follow it. Accounts already in your keyring are reused.</td></tr>
@@ -309,7 +370,8 @@
       <div>
         <h2>Describe each org once</h2>
         <p>One YAML file. Every block is optional: leave one out and hat leaves that tool alone for the org.</p>
-        <p>Folder patterns can use globs per path segment, and the most specific match wins. Run <code>hat doctor</code> to see which logins each org still needs, and <code>hat login</code> to fix them.</p>
+        <p>Folder patterns can use globs per path segment, and the most specific match wins.</p>
+        <p><code>instructions</code> adds an org’s own rules after your global CLAUDE.md, AGENTS.md or GEMINI.md, so a client’s conventions reach your AI tools only in that client’s terminals.</p>
       </div>
 <pre class="code"><code><span class="y-com"># ~/.config/hat/config.yaml</span>
 <span class="y-key">orgs:</span>
@@ -322,7 +384,10 @@
   <span class="y-key">acme:</span>
     <span class="y-key">color:</span> blue
     <span class="y-key">dirs:</span> [~/work/acme, ~/github.com/Acme-*]
-    <span class="y-key">claude:</span> { <span class="y-key">email:</span> me@acme.com }
+    <span class="y-key">instructions:</span> acme.md          <span class="y-com"># Acme-only rules for your AI tools</span>
+    <span class="y-key">claude:</span>
+      <span class="y-key">email:</span> me@acme.com
+      <span class="y-key">settings:</span> { <span class="y-key">model:</span> sonnet }    <span class="y-com"># this org only</span>
     <span class="y-key">kube:</span>
       <span class="y-key">contexts:</span> [acme-dev-*, acme-prod-eus]
       <span class="y-key">default:</span> acme-dev-eus
@@ -332,13 +397,41 @@
     </div>
   </section>
 
+  <section id="doctor">
+    <div class="wrap split">
+      <div>
+        <h2>Know which hat you’re wearing</h2>
+        <p>Add <code>$(hat_prompt_info)</code> to your prompt and every line starts with the hat, in the org’s color, as in the demo above.</p>
+        <p><code>hat doctor</code> checks each tool’s login for the hat you’re in and says what’s wrong. <code>hat login</code> then signs in to only the tools that need it.</p>
+      </div>
+<pre class="code"><code><span class="t-dim">$</span> hat doctor
+<b style="color:var(--acme)">acme</b> <span class="t-dim">Acme Corp</span>
+  <span class="t-ok">✓</span> claude  me@acme.com (team)
+  <span class="t-ok">✓</span> kube    acme-dev-eus (2 contexts)
+  <span class="t-ok">✓</span> github  me-acme on github.com
+  <span class="t-warn">!</span> azure   expected subscription "Acme Production"
+  <span class="t-bad">✗</span> gitlab  not logged in to gitlab.acme.com
+
+<span class="t-dim">fix with: hat login &lt;org&gt; [tool...]</span></code></pre>
+    </div>
+  </section>
+
   <section id="commands">
     <div class="wrap">
       <h2>The whole vocabulary</h2>
       <p class="intro">Tab completion knows your orgs and each org’s tools.</p>
+      <h3 class="cmd-group">Set up once</h3>
+      <dl class="cmds">
+        <div><dt><code>hat init zsh</code></dt><dd>Print the shell hook for your <code>~/.zshrc</code> (or <code>bash</code>).</dd></div>
+        <div><dt><code>hat config init</code></dt><dd>Write a starter config to fill in.</dd></div>
+        <div><dt><code>hat config edit</code></dt><dd>Open the config, then check it.</dd></div>
+        <div><dt><code>hat login acme</code></dt><dd>Sign in to each of acme’s tools.</dd></div>
+      </dl>
+      <h3 class="cmd-group">Every day</h3>
       <dl class="cmds">
         <div><dt><code>hat</code></dt><dd>Pick a hat from a list.</dd></div>
         <div><dt><code>hat acme</code></dt><dd>Put on the acme hat in this shell.</dd></div>
+        <div><dt><code>hat list</code></dt><dd>Show your orgs, their folders and tools.</dd></div>
         <div><dt><code>hat doctor</code></dt><dd>Check every login for the current hat.</dd></div>
         <div><dt><code>hat login claude</code></dt><dd>Log in to one tool for the current hat.</dd></div>
         <div><dt><code>hat exec acme -- …</code></dt><dd>Run one command in another hat.</dd></div>
@@ -358,6 +451,19 @@
 </footer>
 
 <script>
+  // Install: the two buttons swap the command on the ticket.
+  const INSTALL = {
+    curl: "curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>mdeterman/<wbr>hat/<wbr>main/<wbr>install.sh | sh",
+    brew: "brew install mdeterman/tap/hat",
+  };
+  const picks = document.querySelectorAll("[data-install]");
+  picks.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      picks.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      document.getElementById("install-cmd").innerHTML = "<span>" + INSTALL[btn.dataset.install] + "</span>";
+    });
+  });
+
   // Copy buttons
   document.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -382,7 +488,7 @@
   const script = [
     { wear: "none", dir: "~", cmd: "cd ~/work/acme/api" },
     { out: '<span class="t-dim">hat →</span> <b style="color:var(--acme)">acme</b> <span class="t-dim">(claude, kube, github, azure)</span>', wear: "acme" },
-    { wear: "acme", dir: "api", cmd: "kubectl config get-contexts -o name" },
+    { wear: "acme", dir: "api", cmd: "kubectx" },
     { out: '<span class="t-out">acme-dev-eus\nacme-prod-eus</span>' },
     { wear: "acme", dir: "api", cmd: "cd ~/code/side-project" },
     { out: '<span class="t-dim">hat →</span> <b style="color:var(--personal)">personal</b> <span class="t-dim">(claude, github, git)</span>', wear: "personal" },
@@ -405,9 +511,19 @@
     if (h.kube) p += `<span class="t-kube">(<span class="helm">⎈</span>|${h.kube})</span> `;
     return p + `<span class="t-arrow">➜</span>  <span class="t-dir">${dir}</span> `;
   }
+  // The title bar is the hat band: it takes the org's color and name.
+  const band = document.getElementById("term-band");
   function setBand(wear) {
     const h = hats[wear];
-    term.style.setProperty("--band", h.hat ? COLORS[h.hat] : "var(--felt-dim)");
+    if (h.hat) {
+      term.style.setProperty("--band", COLORS[h.hat]);
+      term.style.setProperty("--band-ink", "var(--ink)");
+      band.textContent = "🎩 " + h.hat;
+    } else {
+      term.style.removeProperty("--band");
+      term.style.removeProperty("--band-ink");
+      band.textContent = "no hat";
+    }
   }
 
   function renderStatic() {
@@ -422,12 +538,24 @@
     setBand("acme");
   }
 
+  // The first exchange is already on screen when the demo starts, so the
+  // terminal never opens empty.
+  const OPENING = 2;
+  function renderOpening() {
+    let html = "";
+    for (const s of script.slice(0, OPENING)) {
+      if (s.cmd !== undefined) html += prompt(s.wear, s.dir) + s.cmd + "\n";
+      if (s.out) html += s.out + "\n";
+    }
+    out.innerHTML = html;
+    setBand(script[OPENING - 1].wear);
+  }
+
   async function play() {
     for (;;) {
-      out.innerHTML = "";
-      setBand("none");
-      await sleep(700);
-      for (const s of script) {
+      renderOpening();
+      await sleep(1200);
+      for (const s of script.slice(OPENING)) {
         if (s.cmd !== undefined) {
           const line = document.createElement("span");
           line.innerHTML = prompt(s.wear, s.dir);

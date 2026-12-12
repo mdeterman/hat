@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,13 +32,13 @@ func (claude) Prepare(c *Ctx) error {
 	if !cl.IsIsolated() {
 		return nil
 	}
-	if err := writeInstructions(c, cl.SourceDir(), claudeDir(c), "CLAUDE.md"); err != nil {
-		return err
-	}
-	if err := writeSettings(cl.SourceDir(), claudeDir(c), cl.Settings); err != nil {
-		return err
-	}
-	return linkShared(cl.SourceDir(), claudeDir(c), cl.ShareList())
+	// Link even when the instructions or settings fail, so Claude still
+	// gets your global files.
+	return errors.Join(
+		writeInstructions(c, cl.SourceDir(), claudeDir(c), "CLAUDE.md"),
+		writeSettings(cl.SourceDir(), claudeDir(c), cl.Settings),
+		linkShared(cl.SourceDir(), claudeDir(c), cl.ShareList()),
+	)
 }
 
 type claudeAuth struct {
